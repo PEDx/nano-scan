@@ -64,6 +64,10 @@ nanoScan.startScan();
 nanoScan.stopScan();
 ```
 
+To self-host WebAssembly, serve `node_modules/zxing-wasm/dist/reader/zxing_reader.wasm` from the same `zxing-wasm` installation that your app resolves, and pass its URL as `zxingWASMUrl`.
+
+If you load `dist/umd/index.js` directly with a `<script>` tag, first load `dist/iife/reader/index.js` from `zxing-wasm`. It provides the `ZXingWASM` global used by the UMD build.
+
 ## Class: NanoScan
 
 Main class providing barcode/QR code scanning functionality.

@@ -59,6 +59,10 @@ nanoScan.startScan();
 nanoScan.stopScan();
 ```
 
+如需自托管 WebAssembly，请从应用实际使用的 `zxing-wasm` 安装包中取出 `node_modules/zxing-wasm/dist/reader/zxing_reader.wasm`，将其部署到服务器，并把访问地址传给 `zxingWASMUrl`。
+
+如果通过 `<script>` 标签直接加载 `dist/umd/index.js`，请先加载 `zxing-wasm` 的 `dist/iife/reader/index.js`，它会提供 UMD 构建所需的 `ZXingWASM` 全局变量。
+
 ## 类: NanoScan
 
 提供条形码/二维码扫描功能的主类。
