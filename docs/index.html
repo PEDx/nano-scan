@@ -183,6 +183,15 @@
       gap: 10px;
     }
 
+    .logo-mark {
+      flex: none;
+      color: #000;
+    }
+
+    html[data-theme="dark"] .logo-mark {
+      color: #fff;
+    }
+
     .logo-copy {
       display: flex;
       flex-direction: column;
@@ -717,7 +726,13 @@
       <!-- Header -->
       <header class="header">
         <div class="logo">
-          <img src="./logo.svg" alt="Nano Scan" height="38" />
+          <svg class="logo-mark" width="38" height="38" viewBox="0 0 138 138" fill="none" aria-hidden="true">
+            <g stroke="currentColor" stroke-width="10" stroke-linecap="round">
+              <path d="M5 44V25A20 20 0 0 1 25 5H44 M94 5H113A20 20 0 0 1 133 25V44 M133 94V113A20 20 0 0 1 113 133H94 M44 133H25A20 20 0 0 1 5 113V94" />
+              <rect x="29" y="29" width="80" height="80" rx="2" />
+            </g>
+            <rect y="61" width="138" height="16" fill="#FFD133" />
+          </svg>
           <div class="logo-copy">
             <h1 class="logo-title">Nano Scan</h1>
             <p class="logo-subtitle">Web QR &amp; barcode scanner</p>
