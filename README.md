@@ -49,8 +49,8 @@ const nanoScan = new NanoScan({
   },
   fps: 30,
   zoom: 2,
-  onScan: (result) => {
-    console.log(result);
+  onScan: (result, format) => {
+    console.log(format, result);
   },
   onError: (error) => {
     console.error(error);
@@ -63,6 +63,11 @@ nanoScan.startScan();
 // Stop scanning
 nanoScan.stopScan();
 ```
+
+The library scans only QR Code when you omit `zxingOptions.formats`, even if you set other reader options.
+The camera demo explicitly uses `zxingOptions: { formats: [], maxNumberOfSymbols: 1 }`
+to detect any supported format, one code per frame. Open **Auto (all)** to choose a format while scanning.
+The demo sets `trick: false` to keep horizontal barcodes aligned with the scan lines.
 
 To self-host WebAssembly, serve `node_modules/zxing-wasm/dist/reader/zxing_reader.wasm` from the same `zxing-wasm` installation that your app resolves, and pass its URL as `zxingWASMUrl`.
 
@@ -95,7 +100,7 @@ constructor(options: INanoScanOptions)
 | `fps`          | `number`                            | `30`                                                              | Scanning frame rate                                                            |
 | `zoom`         | `number`                            | `1`                                                               | Initial zoom level                                                             |
 | `trick`        | `boolean`                           | `true`                                                            | Whether to use rotation trick for optimized scanning (helps with angled codes) |
-| `onScan`       | `(result: string) => void`          | `noop`                                                            | Callback function when a result is scanned                                     |
+| `onScan` | `(result: string, format: ReadResult['format']) => void` | `noop` | The first argument is the decoded text and the second is the detected ZXing format. |
 | `onError`      | `(error: Error) => void`            | `noop`                                                            | Callback function when an error occurs                                         |
 
 ### Methods

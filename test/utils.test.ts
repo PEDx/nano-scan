@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { readBarcodesMock } = vi.hoisted(() => ({
   readBarcodesMock: vi.fn(),
@@ -68,6 +68,8 @@ function createDrawingContext(width = 100, height = 100) {
 }
 
 describe('utils', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   beforeEach(() => {
     readBarcodesMock.mockReset();
   });
@@ -130,6 +132,18 @@ describe('utils', () => {
 
     expect(tracks[0].stop).toHaveBeenCalledTimes(1);
     expect(tracks[1].stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains why the camera is unavailable on an insecure origin', async () => {
+    vi.stubGlobal('isSecureContext', false);
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined });
+    await expect(requestCameraPermission()).rejects.toThrow('HTTPS or localhost');
+  });
+
+  it('distinguishes a missing camera API on a secure origin', async () => {
+    vi.stubGlobal('isSecureContext', true);
+    setMediaDevices({ getUserMedia: undefined });
+    await expect(requestCameraPermission()).rejects.toThrow('unavailable in this browser');
   });
 
   it('requests camera permission and closes the temporary stream', async () => {

@@ -44,8 +44,8 @@ const nanoScan = new NanoScan({
   },
   fps: 30,
   zoom: 2,
-  onScan: (result) => {
-    console.log(result);
+  onScan: (result, format) => {
+    console.log(format, result);
   },
   onError: (error) => {
     console.error(error);
@@ -58,6 +58,10 @@ nanoScan.startScan();
 // 停止扫描
 nanoScan.stopScan();
 ```
+
+库默认只识别 QR Code。只要省略 `zxingOptions.formats`，即使设置了其他读取选项，也会保留这个默认值。
+
+相机 Demo 显式设置 `zxingOptions: { formats: [], maxNumberOfSymbols: 1 }` 来展示全部码制，每帧最多返回一个结果。扫描时可打开 **Auto (all)** 菜单限定码制。Demo 通过 `trick: false` 关闭了 30° 旋转，方便读取水平放置的条码。
 
 如需自托管 WebAssembly，请从应用实际使用的 `zxing-wasm` 安装包中取出 `node_modules/zxing-wasm/dist/reader/zxing_reader.wasm`，将其部署到服务器，并把访问地址传给 `zxingWASMUrl`。
 
@@ -90,7 +94,7 @@ constructor(options: INanoScanOptions)
 | `fps`         | `number`                            | `30`                                                             | 扫描帧率                                                                 |
 | `zoom`        | `number`                            | `1`                                                              | 初始缩放级别                                                             |
 | `trick`       | `boolean`                           | `true`                                                           | 是否使用旋转技巧进行优化扫描                     |
-| `onScan`      | `(result: string) => void`          | `noop`                                                           | 扫描到结果时的回调函数                                                   |
+| `onScan` | `(result: string, format: ReadResult['format']) => void` | `noop` | 第一个参数是解码文本，第二个参数是 ZXing 实际识别出的码制。 |
 | `onError`     | `(error: Error) => void`            | `noop`                                                           | 发生错误时的回调函数                                                     |
 
 ### 方法

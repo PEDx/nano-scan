@@ -1,4 +1,4 @@
-//#region node_modules/zxing-wasm/dist/es/share.js
+// node_modules/zxing-wasm/dist/es/share.js
 var e = [
 	[
 		"All",
@@ -421,13 +421,18 @@ e.map((e) => e[5]);
 e.filter((e) => e[1] === "*").map((e) => e[0]);
 e.filter((e) => e[1] !== "*").map((e) => e[0]);
 e.filter((e) => e[2] === " ").map((e) => e[0]);
-e.filter((e) => e[3][0] === "l").map((e) => e[0]);
-e.filter((e) => e[3][0] === "m").map((e) => e[0]);
-e.filter((e) => e[3][1] === "r").map((e) => e[0]);
+var s = e.filter((e) => e[3][0] === "l").map((e) => e[0]);
+var l = e.filter((e) => e[3][0] === "m").map((e) => e[0]);
+var d = e.filter((e) => e[3][1] === "r").map((e) => e[0]);
 e.filter((e) => e[3][2] === "w" || e[4] !== 0).map((e) => e[0]);
 e.filter((e) => e[3][3] === "G").map((e) => e[0]);
 e.filter((e) => e[3][4] === "R").map((e) => e[0]);
 e.filter((e) => e[3][4] === "I").map((e) => e[0]);
+function v(n) {
+	var r;
+	let i = (r = t[n]) == null ? n : r;
+	for (let t of e) if (t[0] === i || t[5] === i) return t[5];
+}
 function y(e) {
 	var n;
 	return (n = t[e]) == null ? e : n;
@@ -591,11 +596,10 @@ async function X(e, t, n = I) {
 }
 ({ ...I }), [...I.formats];
 ({ ...B });
-//#endregion
-//#region node_modules/zxing-wasm/dist/es/reader/index.js
+// node_modules/zxing-wasm/dist/es/reader/index.js
 async function x(e = {}) {
 	var t, n, r, i = e, a = !!globalThis.window, o = typeof Bun < "u", s = !!globalThis.WorkerGlobalScope;
-	!((n = globalThis.process) == null || (n = n.versions) == null) && n.node && ((r = globalThis.process) == null || r.type);
+	(n = globalThis.process) != null && (n = n.versions) != null && n.node && ((r = globalThis.process) == null || r.type);
 	var c = "./this.program", l, u = "";
 	function d(e) {
 		return i.locateFile ? i.locateFile(e, u) : u + e;
@@ -1056,19 +1060,17 @@ async function x(e = {}) {
 		i.hasOwnProperty(e) || Le("Replacing nonexistent public symbol"), i[e].overloadTable !== void 0 && n !== void 0 ? i[e].overloadTable[n] = t : (i[e] = t, i[e].argCount = n);
 	}, W = {}, _t = (e, t, n) => {
 		e = e.replace(/p/g, "i");
-		var r = W[e];
-		return r(t, ...n);
+		return (0, W[e])(t, ...n);
 	}, vt = [], G = (e) => {
 		var t = vt[e];
 		return t || (vt[e] = t = Gn.get(e)), t;
 	}, yt = function(e, t) {
 		let n = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : [];
 		if (arguments.length > 3 && arguments[3] !== void 0 && arguments[3], e.includes("j")) return _t(e, t, n);
-		var r = G(t)(...n);
 		function i(e) {
 			return e;
 		}
-		return i(r);
+		return i(G(t)(...n));
 	}, bt = function(e, t) {
 		let n = arguments.length > 2 && arguments[2] !== void 0 && arguments[2];
 		return function() {
@@ -1151,7 +1153,6 @@ async function x(e = {}) {
 			var e;
 			f.length = s ? 2 : 1, f[0] = i, s && (e = t[1].toWireType(p, this), f[1] = e);
 			for (var n = 0; n < u; ++n) d[n] = t[n + 2].toWireType(p, n < 0 || arguments.length <= n ? void 0 : arguments[n]), f.push(d[n]);
-			var a = r(...f);
 			function o(n) {
 				if (c) Pe(p);
 				else for (var r = s ? 1 : 2; r < t.length; r++) {
@@ -1160,7 +1161,7 @@ async function x(e = {}) {
 				}
 				if (l) return t[0].fromWireType(n);
 			}
-			return o(a);
+			return o(r(...f));
 		});
 	}
 	var Ot = (e, t, n, r, i, a) => {
@@ -1298,8 +1299,7 @@ async function x(e = {}) {
 		});
 	}, Vt = (e, t, n, r) => {
 		n = F(n), r = F(r), P([], [e, t], (e) => {
-			let t = e[0];
-			return Bt(t.registeredClass.instancePrototype, n, r), [];
+			return Bt(e[0].registeredClass.instancePrototype, n, r), [];
 		});
 	}, Ht = (e, t, n) => {
 		var r = [
@@ -1417,7 +1417,7 @@ async function x(e = {}) {
 		}
 		return a;
 	}, en = (e, t, n) => {
-		if (n ??= 2147483647, n < 2) return 0;
+		if (n ??= 0x7fffffff, n < 2) return 0;
 		n -= 2;
 		for (var r = t, i = n < e.length * 2 ? n / 2 : e.length, a = 0; a < i; ++a) {
 			var o = e.charCodeAt(a);
@@ -1432,7 +1432,7 @@ async function x(e = {}) {
 		}
 		return r;
 	}, rn = (e, t, n) => {
-		if (n ??= 2147483647, n < 4) return 0;
+		if (n ??= 0x7fffffff, n < 4) return 0;
 		for (var r = t, i = r + n - 4, a = 0; a < e.length; ++a) {
 			var o = e.codePointAt(a);
 			if (o > 65535 && a++, b[t >> 2] = o, t += 4, t + 4 > i) break;
@@ -1532,7 +1532,7 @@ async function x(e = {}) {
 			return `UTC${t}${String(Math.floor(n / 60)).padStart(2, "0")}${String(n % 60).padStart(2, "0")}`;
 		}, d = u(s), f = u(c);
 		c < s ? (Y(d, n, 17), Y(f, r, 17)) : (Y(d, r, 17), Y(f, n, 17));
-	}, Cn = () => 2147483648, wn = (e, t) => Math.ceil(e / t) * t, Tn = (e) => {
+	}, Cn = () => 0x80000000, wn = (e, t) => Math.ceil(e / t) * t, Tn = (e) => {
 		var t = (e - Wn.buffer.byteLength + 65535) / 65536 | 0;
 		try {
 			return Wn.grow(t), ne(), 1;
@@ -1544,7 +1544,7 @@ async function x(e = {}) {
 		if (e > n) return !1;
 		for (var r = 1; r <= 4; r *= 2) {
 			var i = t * (1 + .2 / r);
-			if (i = Math.min(i, e + 100663296), Tn(Math.min(n, wn(Math.max(e, i), 65536)))) return !0;
+			if (i = Math.min(i, e + 0x6000000), Tn(Math.min(n, wn(Math.max(e, i), 65536)))) return !0;
 		}
 		return !1;
 	}, Dn = {}, On = () => c || "./this.program", X = () => {
@@ -1568,7 +1568,7 @@ async function x(e = {}) {
 		var n = 0, r = 0;
 		for (var i of X()) {
 			var a = t + n;
-			w[e + r >> 2] = a, n += Y(i, a, Infinity) + 1, r += 4;
+			w[e + r >> 2] = a, n += Y(i, a, 1e400) + 1, r += 4;
 		}
 		return 0;
 	}, An = (e, t) => {
@@ -2025,8 +2025,7 @@ function S(e) {
 async function T(e, t) {
 	return X(x, e, t);
 }
-//#endregion
-//#region lib/utils.ts
+// lib/utils.ts
 function checkCameraConstraintsCapabilities(video, key) {
 	return !!((video.srcObject?.getVideoTracks() || [])[0]?.getCapabilities())?.[key];
 }
@@ -2060,19 +2059,20 @@ function closeStream(stream) {
 		for (let i = 0; i < tracks.length; i++) tracks[i].stop();
 	}
 }
+function getCameraStream(constraints) {
+	if (window.isSecureContext === false) throw new Error("Camera access requires HTTPS or localhost on the computer running the server.");
+	if (typeof navigator.mediaDevices?.getUserMedia !== "function") throw new Error("Camera access is unavailable in this browser. Try a browser with camera support.");
+	return navigator.mediaDevices.getUserMedia(constraints);
+}
 async function requestCameraPermission() {
-	try {
-		closeStream(await navigator.mediaDevices.getUserMedia({
-			video: { facingMode: "environment" },
-			audio: false
-		}));
-	} catch (error) {
-		throw error;
-	}
+	closeStream(await getCameraStream({
+		video: { facingMode: "environment" },
+		audio: false
+	}));
 }
 async function openCamera({ width, height, video }) {
 	const isPortrait = window.screen.availHeight > window.screen.availWidth;
-	const videoConstraints = {
+	const cameraStream = await getCameraStream({
 		video: {
 			width: isPortrait ? height : width,
 			height: isPortrait ? width : height,
@@ -2080,8 +2080,7 @@ async function openCamera({ width, height, video }) {
 			facingMode: "environment"
 		},
 		audio: false
-	};
-	const cameraStream = await navigator.mediaDevices.getUserMedia(videoConstraints);
+	});
 	video.srcObject = cameraStream;
 	try {
 		await video.play();
@@ -2189,8 +2188,7 @@ const fixedFPSCall = (call, fps = 60) => {
 	};
 };
 const noop = () => {};
-//#endregion
-//#region lib/index.ts
+// lib/index.ts
 const TRICK_DEGREE = 30;
 var NanoScan = class {
 	constructor(options) {
@@ -2218,9 +2216,15 @@ var NanoScan = class {
 				height: 1080
 			}
 		};
+		const defaults = this.options.zxingOptions;
 		this.options = {
 			...this.options,
-			...options
+			...options,
+			zxingOptions: {
+				...defaults,
+				...options.zxingOptions,
+				formats: options.zxingOptions?.formats ?? defaults?.formats
+			}
 		};
 		this.onScan = options.onScan || noop;
 		this.onError = options.onError || noop;
@@ -2318,11 +2322,13 @@ var NanoScan = class {
 				}
 				const decoded = await scanCanvas(scanCanvasCtx, this.options.zxingOptions);
 				if (session !== this.scanSession || !decoded || !decoded.text) return;
-				this.onScan(decoded.text);
-				if (this.options.marker) if (this.options.trick) {
-					decoded.position.degree = -30;
-					drawTargetRectangleRotated(cameraCtx, decoded.position);
-				} else drawTargetRectangle(cameraCtx, decoded.position);
+				this.onScan(decoded.text, decoded.format);
+				if (this.options.marker) {
+					if (this.options.trick) {
+						decoded.position.degree = -30;
+						drawTargetRectangleRotated(cameraCtx, decoded.position);
+					} else drawTargetRectangle(cameraCtx, decoded.position);
+				}
 			} catch (error) {
 				this.reportError(error);
 			} finally {
@@ -2360,5 +2366,4 @@ var NanoScan = class {
 		});
 	}
 };
-//#endregion
-export { NanoScan as default };
+export { s as LINEAR_BARCODE_FORMATS, l as MATRIX_BARCODE_FORMATS, d as READABLE_BARCODE_FORMATS, NanoScan as default, v as formatToLabel };

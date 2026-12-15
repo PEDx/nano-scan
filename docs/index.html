@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="X-UA-Compatible" content="ie=edge" />
     <title>Nano Scan | Web QR Code & Barcode Scanner with Zoom</title>
     <meta
@@ -70,7 +70,7 @@
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Any",
             "browserRequirements": "Requires JavaScript and camera access in a modern browser.",
-            "softwareVersion": "0.0.5",
+            "softwareVersion": "0.0.8",
             "image": "https://pedx.github.io/nano-scan/logo.svg",
             "description": "A browser-based QR code and barcode scanner with zxing-wasm, camera zoom fallback, torch control, and scan history.",
             "inLanguage": "en",
@@ -97,6 +97,7 @@
     </script>
     <style>
     :root {
+      color-scheme: light;
       --bg: #f8f9fa;
       --surface: #ffffff;
       --surface-hover: #f1f3f5;
@@ -122,6 +123,7 @@
     }
 
     html[data-theme="dark"] {
+      color-scheme: dark;
       --bg: #0d1117;
       --surface: #161b22;
       --surface-hover: #21262d;
@@ -232,15 +234,6 @@
         var(--surface);
     }
 
-    .intro-eyebrow {
-      margin-bottom: 6px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--primary);
-    }
-
     .intro-title {
       margin-bottom: 8px;
       font-size: 20px;
@@ -255,7 +248,7 @@
     .feature-list {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
       list-style: none;
       margin-top: 14px;
     }
@@ -263,7 +256,7 @@
     .feature-item {
       display: inline-flex;
       align-items: center;
-      padding: 6px 10px;
+      padding: 5px 6px;
       border: 1px solid var(--border);
       border-radius: 999px;
       background-color: var(--secondary);
@@ -276,13 +269,27 @@
       padding: 16px;
     }
 
-    .card-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 12px;
+    #scanner {
+      scroll-margin-top: 12px;
+    }
+
+    #format-select {
+      flex: 2 1 90px;
+      min-width: 90px;
+      min-height: 44px;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      text-align: right;
+      text-overflow: ellipsis;
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    #format-select:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
     }
 
     /* Buttons */
@@ -343,12 +350,17 @@
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
+      margin-bottom: 12px;
     }
 
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
+    .btn-group button {
+      flex: 1 0 auto;
+      min-height: 44px;
+      padding-inline: 8px;
+    }
+
+    #scan-btn {
+      flex-grow: 3;
     }
 
     /* Camera container */
@@ -359,6 +371,23 @@
       overflow: hidden;
       background-color: var(--camera-bg);
       position: relative;
+    }
+
+    #camera-container canvas {
+      display: block;
+    }
+
+    .camera-idle {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      color: var(--text-secondary);
+      background-color: var(--camera-bg);
+    }
+
+    .camera-idle[hidden] {
+      display: none;
     }
 
     /* Loading overlay */
@@ -421,6 +450,7 @@
 
     .zoom-slider {
       flex: 1;
+      min-width: 0;
       -webkit-appearance: none;
       appearance: none;
       height: 4px;
@@ -501,7 +531,7 @@
 
     .result-text {
       font-size: 14px;
-      word-break: break-all;
+      overflow-wrap: anywhere;
     }
 
     .result-actions {
@@ -538,16 +568,19 @@
       background-color: var(--secondary-hover);
     }
 
-    .history-index {
-      font-size: 11px;
+    .format-label {
+      font-size: 0.75rem;
       font-weight: 600;
-      color: var(--text-secondary);
-      min-width: 18px;
+      color: var(--primary-hover);
+    }
+
+    .history-content {
+      flex: 1;
+      min-width: 0;
     }
 
     .history-text {
-      flex: 1;
-      min-width: 0;
+      display: block;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -704,37 +737,46 @@
 
       <section class="card intro-card" aria-labelledby="intro-title">
         <div class="card-body">
-          <div class="intro-eyebrow">Browser Scanner</div>
-          <h2 id="intro-title" class="intro-title">Scan QR codes and barcodes directly in your browser</h2>
+          <h2 id="intro-title" class="intro-title">Fast scans, even for tiny codes</h2>
           <p class="intro-text">
-            Open links instantly, capture tiny or distant codes with zoom, scan in dim environments with torch support,
-            and keep a quick history of recent results so you can copy, revisit, and move through repeated scans without
-            breaking your flow.
+            Nano Scan uses WebAssembly for fast decoding in your browser. If your camera can’t zoom in,
+            digital zoom helps you read small QR codes and barcodes.
           </p>
           <ul class="feature-list" aria-label="Key features">
-            <li class="feature-item">QR &amp; barcode scanning</li>
-            <li class="feature-item">zxing-wasm powered</li>
-            <li class="feature-item">Zoom fallback</li>
-            <li class="feature-item">Torch support</li>
-            <li class="feature-item">Mobile friendly</li>
+            <li class="feature-item">Runs locally</li>
+            <li class="feature-item">10× digital zoom</li>
+            <li class="feature-item">Continuous scan</li>
           </ul>
         </div>
       </section>
 
       <!-- Scanner Card -->
-      <section class="card" aria-labelledby="scanner-title">
+      <section id="scanner" class="card" aria-label="Camera scanner">
         <div class="card-body">
-          <h2 id="scanner-title" class="card-title">Scanner</h2>
-          <div class="btn-group" style="margin-bottom: 12px;">
-            <div class="btn-row">
-              <button id="scan-btn" class="primary">Start</button>
-              <button id="stop-btn" disabled>Stop</button>
-              <button id="torch-btn" disabled>Torch</button>
-            </div>
-            <span id="zoom-badge" class="badge" style="display: none;"></span>
+          <div class="btn-group">
+            <button id="scan-btn" class="primary">Start scan</button>
+            <button id="stop-btn" disabled>Stop</button>
+            <button id="torch-btn" disabled>Torch</button>
+            <select id="format-select" name="format" aria-label="Scan format">
+              <option value="">Auto (all)</option>
+              <optgroup label="Format groups">
+                <option value="AllLinear">1D barcodes</option>
+                <option value="AllMatrix">2D codes</option>
+                <option value="AllRetail">Retail</option>
+                <option value="AllIndustrial">Industrial</option>
+                <option value="AllGS1">GS1</option>
+              </optgroup>
+            </select>
           </div>
 
           <div id="camera-container">
+            <div id="camera-idle" class="camera-idle" aria-hidden="true">
+              <svg width="64" height="64" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 14V7a3 3 0 0 1 3-3h7m20 0h7a3 3 0 0 1 3 3v7m0 20v7a3 3 0 0 1-3 3h-7m-20 0H7a3 3 0 0 1-3-3v-7" />
+                <path d="M11 19a2 2 0 0 1 2-2h5l2-4h8l2 4h5a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2z" />
+                <circle cx="24" cy="25" r="5" />
+              </svg>
+            </div>
             <div id="loading-overlay" class="loading-overlay hidden">
               <div class="spinner"></div>
               <div class="loading-text">Opening camera...</div>
@@ -743,20 +785,22 @@
 
           <div id="zoom-control" class="zoom-control hidden">
             <span class="zoom-label" id="zoom-min">1x</span>
-            <input type="range" class="zoom-slider" id="zoom-slider" min="1" max="10" step="0.1" value="2" />
-            <span class="zoom-label" id="zoom-value">2.0x</span>
+            <input type="range" class="zoom-slider" id="zoom-slider" aria-label="Camera zoom" min="1" max="10" step="0.1" value="2" />
+            <span id="zoom-badge" class="badge"></span>
           </div>
         </div>
       </section>
 
       <!-- Result Card -->
-      <section class="card" aria-labelledby="result-title">
+      <section class="card" aria-label="Scan result">
         <div class="card-body">
-          <h2 id="result-title" class="card-title">Result</h2>
           <div id="result-box" class="result-box">
             <div id="status-dot" class="status-dot"></div>
             <div class="result-body">
-              <div id="result-text" class="result-text">Scan results will appear here...</div>
+              <div role="status">
+                <div id="result-format" class="format-label"></div>
+                <div id="result-text" class="result-text">Scan results will appear here...</div>
+              </div>
               <div id="result-actions" class="result-actions hidden">
                 <button id="copy-btn" class="small">Copy</button>
                 <button id="open-btn" class="small primary" style="display: none;">Open Link</button>
@@ -767,9 +811,8 @@
       </section>
 
       <!-- History Card -->
-      <section class="card" aria-labelledby="history-title">
+      <section class="card" aria-label="Scan history">
         <div class="card-body">
-          <h2 id="history-title" class="card-title">History</h2>
           <div id="history-container">
             <div class="history-empty">No scan history yet</div>
           </div>

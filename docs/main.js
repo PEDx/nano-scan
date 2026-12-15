@@ -1,13 +1,21 @@
-import NanoScan from './nano-scan.js';
+import NanoScan, {
+  READABLE_BARCODE_FORMATS,
+  MATRIX_BARCODE_FORMATS,
+  LINEAR_BARCODE_FORMATS,
+  formatToLabel,
+} from './nano-scan.js';
 
 // DOM references
+const formatSelect = document.getElementById('format-select');
+const resultFormat = document.getElementById('result-format');
+const cameraIdle = document.getElementById('camera-idle');
+const camera = document.getElementById('camera-container');
 const scanBtn = document.getElementById('scan-btn');
 const stopBtn = document.getElementById('stop-btn');
 const torchBtn = document.getElementById('torch-btn');
 const loadingOverlay = document.getElementById('loading-overlay');
 const zoomControl = document.getElementById('zoom-control');
 const zoomSlider = document.getElementById('zoom-slider');
-const zoomValue = document.getElementById('zoom-value');
 const zoomMin = document.getElementById('zoom-min');
 const zoomBadge = document.getElementById('zoom-badge');
 const resultBox = document.getElementById('result-box');
@@ -23,8 +31,29 @@ const MAX_HISTORY = 5;
 const SCAN_COOLDOWN = 2000;
 let history = [];
 let lastScanTime = 0;
-let lastScanResult = '';
+let lastScan = null;
 let currentResult = '';
+
+// Use only readable formats. Some 1D formats are add-ons rather than standalone codes.
+const formatGroups = { '2D codes': [], '1D barcodes': [], Other: [] };
+for (const format of READABLE_BARCODE_FORMATS) {
+  if (MATRIX_BARCODE_FORMATS.includes(format)) formatGroups['2D codes'].push(format);
+  else if (LINEAR_BARCODE_FORMATS.includes(format)) formatGroups['1D barcodes'].push(format);
+  else formatGroups.Other.push(format);
+}
+for (const [label, formats] of Object.entries(formatGroups)) {
+  if (!formats.length) continue;
+  const group = document.createElement('optgroup');
+  group.label = label;
+  for (const format of formats.sort()) {
+    group.append(new Option(formatToLabel(format) || format, format));
+  }
+  formatSelect.append(group);
+}
+
+function selectedFormats() {
+  return formatSelect.value ? [formatSelect.value] : [];
+}
 
 // Helpers
 function isUrl(text) {
@@ -36,7 +65,9 @@ function isUrl(text) {
   }
 }
 
-function setStatus(text, type = 'idle') {
+function setStatus(text, type = 'idle', format = '') {
+  resultFormat.textContent = formatToLabel(format) || format;
+  if (type !== 'success') hideResultActions();
   resultText.textContent = text;
   statusDot.className = 'status-dot';
   resultBox.className = 'result-box';
@@ -51,7 +82,8 @@ function setStatus(text, type = 'idle') {
   }
 }
 
-function showResultActions(result) {
+function showResult({ text: result, format }) {
+  setStatus(result, 'success', format);
   currentResult = result;
   resultActions.classList.remove('hidden');
   copyBtn.textContent = 'Copy';
@@ -75,26 +107,26 @@ function renderHistory() {
   }
   const list = document.createElement('ul');
   list.className = 'history-list';
-  history.forEach((item, idx) => {
+  history.forEach((item) => {
     const li = document.createElement('li');
     li.className = 'history-item';
-    li.title = item;
+    li.title = item.text;
 
-    const index = document.createElement('span');
-    index.className = 'history-index';
-    index.textContent = `#${idx + 1}`;
-
+    const content = document.createElement('div');
+    content.className = 'history-content';
+    const format = document.createElement('span');
+    format.className = 'format-label';
+    format.textContent = formatToLabel(item.format) || item.format;
     const text = document.createElement('span');
     text.className = 'history-text';
-    text.textContent = item;
+    text.textContent = item.text;
+    content.append(format, text);
+    li.append(content);
 
-    li.appendChild(index);
-    li.appendChild(text);
-
-    if (isUrl(item)) {
+    if (isUrl(item.text)) {
       const link = document.createElement('a');
       link.className = 'history-link';
-      link.href = item;
+      link.href = item.text;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       link.textContent = 'Open';
@@ -107,17 +139,14 @@ function renderHistory() {
     copyButton.textContent = 'Copy';
     copyButton.onclick = (e) => {
       e.stopPropagation();
-      navigator.clipboard.writeText(item).then(() => {
+      navigator.clipboard.writeText(item.text).then(() => {
         copyButton.textContent = 'Copied';
         setTimeout(() => (copyButton.textContent = 'Copy'), 1500);
       });
     };
     li.appendChild(copyButton);
 
-    li.onclick = () => {
-      setStatus(item, 'success');
-      showResultActions(item);
-    };
+    li.onclick = () => showResult(item);
 
     list.appendChild(li);
   });
@@ -125,52 +154,58 @@ function renderHistory() {
   historyContainer.appendChild(list);
 }
 
-function addToHistory(result) {
-  // Dedupe: remove if already exists, then prepend
-  history = history.filter((r) => r !== result);
+function recordResult(text, format) {
+  const result = { text, format };
+  showResult(result);
+  history = history.filter((r) => r.text !== text || r.format !== format);
   history.unshift(result);
   if (history.length > MAX_HISTORY) history = history.slice(0, MAX_HISTORY);
   renderHistory();
 }
 
 function updateZoomDisplay(zoom) {
-  zoomValue.textContent = `${zoom.toFixed(1)}x`;
   zoomBadge.textContent = `Zoom ${zoom.toFixed(1)}x`;
 }
 
 // NanoScan instance
 const nanoScan = new NanoScan({
-  container: document.getElementById('camera-container'),
+  container: camera,
   resolution: { width: 1080, height: 1080 },
   fps: 30,
   zoom: 2,
-  onScan: (result) => {
+  // Keep horizontal barcodes aligned with the reader's scan lines.
+  trick: false,
+  zxingOptions: { formats: selectedFormats(), tryHarder: true, maxNumberOfSymbols: 1 },
+  onScan: (text, format) => {
     const now = Date.now();
-    if (result === lastScanResult && now - lastScanTime < SCAN_COOLDOWN) return;
+    if (lastScan?.text === text && lastScan.format === format && now - lastScanTime < SCAN_COOLDOWN) return;
     lastScanTime = now;
-    lastScanResult = result;
-    setStatus(result, 'success');
-    showResultActions(result);
-    addToHistory(result);
+    lastScan = { text, format };
+    recordResult(text, format);
   },
   onError: (error) => {
     console.error(error);
-    setStatus(`Error: ${error.message}`, 'error');
+    if (!stopBtn.disabled) setStatus(error.message, 'error');
   },
 });
 
-// Setup camera state UI
+function scanningMessage() {
+  return formatSelect.value ? `Scanning for ${formatSelect.selectedOptions[0].text}…` : 'Point the camera at a code.';
+}
+
+formatSelect.addEventListener('change', () => {
+  nanoScan.options.zxingOptions.formats = selectedFormats();
+  lastScan = null;
+  if (!stopBtn.disabled) setStatus(scanningMessage());
+});
+
 function setScanningUI(isScanning) {
   scanBtn.disabled = isScanning;
   stopBtn.disabled = !isScanning;
   torchBtn.disabled = !isScanning;
-  if (isScanning) {
-    zoomControl.classList.remove('hidden');
-    zoomBadge.style.display = 'inline-flex';
-  } else {
-    zoomControl.classList.add('hidden');
-    zoomBadge.style.display = 'none';
-  }
+  cameraIdle.hidden = isScanning;
+  zoomControl.classList.toggle('hidden', !isScanning);
+  loadingOverlay.classList.add('hidden');
 }
 
 // Start scan
@@ -178,13 +213,14 @@ scanBtn.addEventListener('click', async () => {
   try {
     setStatus('Starting camera...', 'idle');
     scanBtn.disabled = true;
-    hideResultActions();
     loadingOverlay.classList.remove('hidden');
 
     await nanoScan.startScan();
 
-    loadingOverlay.classList.add('hidden');
     setScanningUI(true);
+    if (zoomControl.getBoundingClientRect().bottom > window.innerHeight) {
+      document.getElementById('scanner').scrollIntoView({ block: 'start' });
+    }
 
     // Configure zoom slider from actual zoomRange
     const range = nanoScan.zoomRange || { min: 1, max: 10 };
@@ -200,16 +236,21 @@ scanBtn.addEventListener('click', async () => {
     zoomBadge.classList.toggle('native', !!nanoScan.supportNativeZoom);
     zoomBadge.title = nanoScan.supportNativeZoom ? 'Native camera zoom' : 'Digital canvas zoom';
 
-    setStatus('Scanning... Point camera at a code', 'idle');
+    setStatus(scanningMessage());
 
     // Reset torch UI
     torchBtn.textContent = 'Torch';
     torchBtn.classList.remove('active');
     torchBtn.dataset.torch = 'off';
   } catch (error) {
-    loadingOverlay.classList.add('hidden');
-    setStatus(`Failed: ${error.message}`, 'error');
-    scanBtn.disabled = false;
+    setScanningUI(false);
+    const messages = {
+      NotAllowedError: 'Camera access was blocked. Check camera permissions in your browser and system settings.',
+      NotFoundError: 'No camera found. Connect a camera and try again.',
+      NotReadableError: 'Could not open the camera. Close other apps using it and try again.',
+    };
+    setStatus(messages[error.name] || error.message, 'error');
+    resultBox.scrollIntoView({ block: 'nearest' });
   }
 });
 
@@ -218,7 +259,7 @@ stopBtn.addEventListener('click', () => {
   nanoScan.stopScan();
   setScanningUI(false);
   setStatus('Scanner stopped', 'idle');
-  lastScanResult = '';
+  lastScan = null;
   torchBtn.textContent = 'Torch';
   torchBtn.classList.remove('active');
   torchBtn.dataset.torch = 'off';

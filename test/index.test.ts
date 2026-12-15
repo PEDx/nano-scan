@@ -106,6 +106,20 @@ describe('NanoScan', () => {
     expect(container.contains(scanner.cameraCanvasNode)).toBe(true);
   });
 
+  it('keeps QR-only scanning unless the caller explicitly selects formats', () => {
+    const createScanner = (zxingOptions?: ConstructorParameters<typeof NanoScan>[0]['zxingOptions']) =>
+      new NanoScan({ container: document.createElement('div'), resolution: { width: 640, height: 480 }, zxingOptions });
+
+    expect(createScanner({ tryHarder: false }).options.zxingOptions).toEqual({
+      formats: ['QRCode'],
+      tryHarder: false,
+      maxNumberOfSymbols: 1,
+    });
+    expect(createScanner({ formats: undefined }).options.zxingOptions?.formats).toEqual(['QRCode']);
+    expect(createScanner({ formats: [] }).options.zxingOptions?.formats).toEqual([]);
+    expect(createScanner({ formats: ['Code128'] }).options.zxingOptions?.formats).toEqual(['Code128']);
+  });
+
   it('configures a custom wasm url and caches the ready promise', async () => {
     const container = document.createElement('div');
 
@@ -167,6 +181,7 @@ describe('NanoScan', () => {
     };
     utilsMocks.scanCanvasMock.mockResolvedValue({
       text: 'decoded-value',
+      format: 'QRCode',
       position: decodedPosition,
     });
 
@@ -194,7 +209,7 @@ describe('NanoScan', () => {
       offscreenCtx,
       expect.objectContaining({ formats: ['QRCode'], maxNumberOfSymbols: 1, tryHarder: true }),
     );
-    expect(onScan).toHaveBeenCalledWith('decoded-value');
+    expect(onScan).toHaveBeenCalledWith('decoded-value', 'QRCode');
     expect(utilsMocks.drawCameraFrameMock).toHaveBeenCalledTimes(1);
     expect(utilsMocks.drawTargetRectangleRotatedMock).toHaveBeenCalledWith(
       cameraCtx,

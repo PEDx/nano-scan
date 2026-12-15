@@ -20,7 +20,7 @@ export default defineConfig([
     ],
   },
   {
-    input: 'lib/index.ts',
+    input: 'docs/entry.js',
     output: {
       file: 'docs/nano-scan.js',
       format: 'esm',

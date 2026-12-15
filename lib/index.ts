@@ -1,4 +1,4 @@
-import { ReaderOptions, prepareZXingModule } from 'zxing-wasm/reader';
+import { type ReaderOptions, type ReadResult, prepareZXingModule } from 'zxing-wasm/reader';
 import {
   checkCameraConstraintsCapabilities,
   fixedFPSCall,
@@ -29,7 +29,7 @@ interface INanoScanOptions {
   fps?: number;
   zoom?: number;
   trick?: boolean;
-  onScan?: (result: string) => void;
+  onScan?: (result: string, format: ReadResult['format']) => void;
   onError?: (error: Error) => void;
 }
 
@@ -44,7 +44,7 @@ export default class NanoScan {
   videoNode: HTMLVideoElement;
   cameraCanvasNode: HTMLCanvasElement;
   offscreenCanvasNode: HTMLCanvasElement;
-  onScan: (result: string) => void;
+  onScan: NonNullable<INanoScanOptions['onScan']>;
   onError: (error: Error) => void;
   supportNativeZoom: boolean | null = null;
   zoomRange: { min: number; max: number } | null = null;
@@ -67,7 +67,17 @@ export default class NanoScan {
   };
 
   constructor(options: INanoScanOptions) {
-    this.options = { ...this.options, ...options };
+    const defaults = this.options.zxingOptions;
+    this.options = {
+      ...this.options,
+      ...options,
+      zxingOptions: {
+        ...defaults,
+        ...options.zxingOptions,
+        // ZXing treats an explicit empty array as all formats.
+        formats: options.zxingOptions?.formats ?? defaults?.formats,
+      },
+    };
     this.onScan = options.onScan || noop;
     this.onError = options.onError || noop;
     this.videoNode = document.createElement('video');
@@ -234,7 +244,7 @@ export default class NanoScan {
           return;
         }
 
-        this.onScan(decoded.text);
+        this.onScan(decoded.text, decoded.format);
 
         if (this.options.marker) {
           if (this.options.trick) {

@@ -62,19 +62,19 @@ export function closeStream(stream: MediaStream) {
   }
 }
 
-export async function requestCameraPermission() {
-  try {
-    const constraints = {
-      video: {
-        facingMode: 'environment',
-      },
-      audio: false,
-    };
-    const stream = await navigator.mediaDevices.getUserMedia(constraints);
-    closeStream(stream);
-  } catch (error) {
-    throw error;
+function getCameraStream(constraints: MediaStreamConstraints) {
+  if (window.isSecureContext === false) {
+    throw new Error('Camera access requires HTTPS or localhost on the computer running the server.');
   }
+  if (typeof navigator.mediaDevices?.getUserMedia !== 'function') {
+    throw new Error('Camera access is unavailable in this browser. Try a browser with camera support.');
+  }
+  return navigator.mediaDevices.getUserMedia(constraints);
+}
+
+export async function requestCameraPermission() {
+  const stream = await getCameraStream({ video: { facingMode: 'environment' }, audio: false });
+  closeStream(stream);
 }
 
 export const resolutions = [
@@ -96,7 +96,7 @@ export async function openCamera({ width, height, video }: { width: number; heig
     },
     audio: false,
   };
-  const cameraStream = await navigator.mediaDevices.getUserMedia(videoConstraints);
+  const cameraStream = await getCameraStream(videoConstraints);
   video.srcObject = cameraStream;
   try {
     await video.play();
